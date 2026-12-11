@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101722">
+<title>WolfWalk Volume Profile Analyzer V1.3</title>
+<style>
+:root{--bg:#0b111a;--panel:#121c29;--panel2:#182536;--line:#29384a;--text:#edf3fa;--muted:#9aabbd;--gold:#e6b84c;--blue:#56a5f5;--red:#f07178;--green:#55c99a;--orange:#e99b54}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#0b111a,#0e1722 45%,#0b111a);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+.wrap{max-width:980px;margin:auto;padding:16px 14px 36px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.brand{font-weight:900;letter-spacing:2px;font-size:18px}.tag{font-size:11px;color:var(--gold);border:1px solid #66532a;padding:4px 8px;border-radius:20px;letter-spacing:1px}
+h1{font-size:23px;line-height:1.15;margin:5px 0}.sub{color:var(--muted);font-size:13px}.panel{background:linear-gradient(145deg,var(--panel),#101925);border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0;box-shadow:0 8px 24px #0002}.panel h2{font-size:15px;margin:0 0 12px;letter-spacing:.4px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.field{flex:1;min-width:130px}.field label{display:block;color:var(--muted);font-size:12px;margin:0 0 5px}.field input,.field select,textarea{width:100%;background:#0b1420;color:var(--text);border:1px solid #34465b;border-radius:9px;padding:11px;font:inherit;min-height:42px}button,.filebtn{background:#20364e;color:#f3f7fc;border:1px solid #3b5877;border-radius:10px;padding:11px 14px;font:600 13px system-ui;cursor:pointer}.primary{background:#b8892f;color:#10151c;border-color:#d5ad58}.ghost{background:#111c29}.small{font-size:12px;color:var(--muted)}.status{padding:10px 12px;border-radius:10px;background:#19283a;color:#b9cbe0;font-size:13px;margin-top:10px}.status.good{border:1px solid #28674f;color:#9de2c2}.status.warn{border:1px solid #765d2e;color:#f2d18b}.status.bad{border:1px solid #793e43;color:#ffb1b5}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.metric{background:#0c1520;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}.metric .k{font-size:11px;color:var(--muted);letter-spacing:1px}.metric .v{font-size:clamp(19px,4vw,27px);font-weight:800;margin-top:5px;font-variant-numeric:tabular-nums}.metric.poc .v{color:var(--gold)}.metric.vah .v{color:var(--red)}.metric.val .v{color:var(--blue)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pill{display:inline-block;border-radius:30px;padding:4px 9px;background:#1b2b3c;color:#b9cbe0;font-size:11px}.chart{height:250px;overflow:auto;background:#0a131e;border:1px solid var(--line);border-radius:11px;padding:9px}.barrow{display:grid;grid-template-columns:65px 1fr 62px;gap:7px;align-items:center;height:13px;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}.track{height:8px;background:#172536;border-radius:6px;overflow:hidden}.fill{height:100%;background:#3c82c4}.fill.poc{background:var(--gold)}.fill.va{background:#3d9b86}.decision{border-radius:12px;padding:13px;background:#172536;border:1px solid var(--line)}.decision strong{font-size:19px;letter-spacing:.5px}.decision.buy{border-color:#2f795d}.decision.sell{border-color:#85474b}.decision.wait{border-color:#78612d}.decision.none{border-color:#45566a}
+.checks{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:13px}.checks label{display:flex;gap:7px;align-items:center}.checks input{accent-color:#d4a843;width:17px;height:17px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:8px 5px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}.right{text-align:right;font-variant-numeric:tabular-nums}
+footer{color:#7f91a5;font-size:11px;text-align:center;padding:16px 4px}.hide{display:none}
+
+.live-banner{position:sticky;top:6px;z-index:20;border:2px solid #45566a;border-radius:14px;padding:13px 14px;margin:12px 0 15px;background:#142233;box-shadow:0 8px 24px #0008}
+.live-banner.bull{border-color:#29976c;background:#102c27}
+.live-banner.bear{border-color:#c05c62;background:#321b22}
+.live-banner.warn{border-color:#b88736;background:#302718}
+.live-banner.neutral{border-color:#45566a;background:#142233}
+.live-banner-top{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:12px;letter-spacing:.8px}
+#bannerState{font-size:10px;padding:4px 8px;border-radius:20px;background:#26384b;color:#dce8f4}
+#bannerMessage{font-size:17px;font-weight:800;line-height:1.3;margin-top:8px}
+.live-banner-meta{font-size:11px;color:#b6c6d7;margin-top:6px}
+.ack-btn{margin-top:9px;padding:7px 10px;font-size:11px}
+@media(max-width:620px){.wrap{padding:12px 10px 28px}.metrics{gap:6px}.metric{padding:9px}.metric .v{font-size:20px}.grid2{grid-template-columns:1fr}.panel{padding:12px}.row .field{min-width:calc(50% - 8px)}.row button{flex:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div><div class="brand">🐺 WOLFWALK</div><div class="sub">TRADE SMART. WE WAIT.</div></div><div class="tag">ANALYZER V1.3</div></div>
+  <h1>Daily Volume Profile</h1>
+  <div class="sub">XAUUSD · Intraday value map · POC / VAH / VAL</div>
+
+  <section id="liveAlertBanner" class="live-banner neutral" aria-live="polite">
+    <div class="live-banner-top"><strong id="bannerTitle">WOLFWALK ALERT CENTER</strong><span id="bannerState">STANDBY</span></div>
+    <div id="bannerMessage">Start Auto Monitor to watch M5 early breaks and completed M15 confirmations.</div>
+    <div class="live-banner-meta" id="bannerMeta">In-app alerts remain visible here. No Android notification permission required.</div>
+    <button id="ackAlert" class="ghost ack-btn" type="button">ACKNOWLEDGE</button>
+  </section>
+
+  <section class="panel">
+    <h2>01 — MARKET DATA</h2>
+    <div class="row">
+      <div class="field"><label>Import MT5 CSV (M5/M1 recommended)</label><input id="file" type="file" accept=".csv,.txt"></div>
+      <div class="field"><label>Trading day in imported data</label><select id="day"><option value="">Waiting for data</option></select></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="refresh">↻ REFRESH LIVE DATA</button>
+      <div class="small" id="feedStamp">Free feed: not connected</div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div class="field"><label>Price bin size ($)</label><select id="bin"><option value="0.10">0.10</option><option value="0.25" selected>0.25</option><option value="0.50">0.50</option><option value="1">1.00</option></select></div>
+      <div class="field"><label>Value area (%)</label><select id="va"><option value="68">68%</option><option value="70" selected>70%</option><option value="75">75%</option></select></div>
+      <button class="primary" id="calc">CALCULATE PROFILE</button>
+    </div>
+    <div class="small" style="margin-top:9px">Refresh Live Data uses biquote's independent XAUUSD M5 feed (up to 288 bars) and tickVolume. CSV columns supported: MT5 Date/Time + OHLC + Tick Volume, or Dukascopy timestamp + OHLC + Volume. The tool reads the file locally; it is not uploaded.</div>
+    <div class="small" style="margin-top:7px">Free external historical source: <a href="https://www.dukascopy-node.app/download-free-forex-tick-data" target="_blank" rel="noopener" style="color:#83baff">Dukascopy XAUUSD data guide</a>. External-feed levels may differ from your Elev8 Real2 chart.</div>
+    <div id="dataStatus" class="status warn">No market data loaded. Import an MT5 export to calculate levels.</div>
+  </section>
+
+  <section class="panel">
+    <h2>02 — DAILY VALUE LEVELS</h2>
+    <div class="metrics">
+      <div class="metric vah"><div class="k">VAH</div><div class="v" id="vah">—</div></div>
+      <div class="metric poc"><div class="k">POC</div><div class="v" id="poc">—</div></div>
+      <div class="metric val"><div class="k">VAL</div><div class="v" id="val">—</div></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div class="field"><label>Latest close / reference price</label><div id="lastPrice" style="font-size:20px;font-weight:750">—</div></div>
+      <div class="field"><label>Price location</label><div id="location" class="pill">Awaiting calculation</div></div>
+      <div class="field"><label>Volume captured inside value area</label><div id="coverage" style="font-weight:700">—</div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>03 — VOLUME DISTRIBUTION</h2>
+    <div class="small" style="margin-bottom:8px">Price bins are estimated from candle OHLC and tick volume. Gold price levels are shown on the left.</div>
+    <div id="profile" class="chart"><div class="small">The volume profile will appear after data is imported and calculated.</div></div>
+  </section>
+
+  <section class="panel">
+    <h2>04 — WOLFWALK DECISION ASSISTANT</h2>
+    <div id="decision" class="decision none"><strong>WAIT FOR DATA</strong><div class="small" style="margin-top:5px">Import market data before assessing conditions.</div></div>
+    <div class="grid2" style="margin-top:12px">
+      <div><div class="small">MA30 context (SMA of imported candles)</div><div id="maContext" style="font-weight:700;margin-top:4px">Not calculated</div></div>
+      <div><div class="small">Last candle behaviour</div><div id="candleContext" style="font-weight:700;margin-top:4px">Not calculated</div></div>
+    </div>
+    <div style="margin-top:13px">
+      <div class="small" style="margin-bottom:7px">Manual confluence checks (you confirm from your MT5 chart)</div>
+      <div class="checks">
+        <label><input type="checkbox" id="sd"> Supply / Demand zone nearby</label>
+        <label><input type="checkbox" id="ma"> MA30 agrees with setup</label>
+      </div>
+    </div>
+    <div id="reason" class="small" style="margin-top:10px">No signal will be generated without data. A profile level alone is never an entry signal.</div>
+  </section>
+
+  <section class="panel">
+    <h2>05 — INTELLIGENT MARKET ALERTS</h2>
+    <div class="small" style="margin-bottom:10px">In-app alerts: M5 early break detection plus completed M15 confirmation. Monitoring works only while this page remains open.</div>
+    <div class="row"><button id="notifyEnable" class="primary">OPTIONAL BROWSER NOTIFICATIONS</button><button id="monitorToggle" class="ghost">START AUTO MONITOR</button></div>
+    <div class="row" style="margin-top:10px">
+      <div class="field"><label>Refresh interval</label><select id="monitorInterval"><option value="60000">60 seconds</option><option value="120000">2 minutes</option><option value="300000">5 minutes</option></select></div>
+      <div class="field"><label>Retest tolerance ($)</label><select id="retestTolerance"><option value="0.25">0.25</option><option value="0.50" selected>0.50</option><option value="1.00">1.00</option><option value="1.50">1.50</option></select></div>
+    </div>
+    <div id="alertStatus" class="status warn">In-app alert center ready. Auto monitoring is stopped.</div>
+    <div id="alertLog" class="small" style="margin-top:10px">No alerts yet.</div>
+  </section>
+  <section class="panel">
+    <h2>06 — MARK THESE LEVELS ON MT5</h2>
+    <table><thead><tr><th>Chart line</th><th class="right">Price</th><th></th></tr></thead><tbody>
+      <tr><td style="color:var(--red)">VAH</td><td class="right" id="copyVah">—</td><td class="right"><button class="ghost" data-copy="copyVah">COPY</button></td></tr>
+      <tr><td style="color:var(--gold)">POC</td><td class="right" id="copyPoc">—</td><td class="right"><button class="ghost" data-copy="copyPoc">COPY</button></td></tr>
+      <tr><td style="color:var(--blue)">VAL</td><td class="right" id="copyVal">—</td><td class="right"><button class="ghost" data-copy="copyVal">COPY</button></td></tr>
+    </tbody></table>
+    <div class="row" style="margin-top:12px"><button id="copyAll" class="primary">COPY ALL LEVELS</button><button id="reset" class="ghost">RESET DATA</button></div>
+  </section>
+
+  <section class="panel">
+    <h2>CALCULATION & DATA QUALITY</h2>
+    <div id="method" class="small">Method: waiting for data.</div>
+    <div id="quality" class="small" style="margin-top:7px">Data quality: not assessed.</div>
+  </section>
+  <footer>WolfWalk Volume Profile Analyzer V1.2 · Offline-capable · For analysis and decision support, not automated trading advice.</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let rows=[],result=null,feedMode='csv';
+const BIQUOTE_URL='https://biquote.io/api/XAUUSD/ohlc?interval=5m&limit=288';
+let monitorTimer=null, notificationsReady=false, lastProcessedM15='', lastProcessedM5='', alertState='neutral', alertLogItems=[], bannerAcknowledged=true, lastBannerKey='';
+function alertStatus(msg,type='warn'){$('alertStatus').className='status '+type;$('alertStatus').textContent=msg}
+function showBanner(title,detail,type='warn',state='ALERT'){
+ const banner=$('liveAlertBanner');
+ banner.className='live-banner '+type;
+ $('bannerTitle').textContent=title;
+ $('bannerState').textContent=state;
+ $('bannerMessage').textContent=detail;
+ $('bannerMeta').textContent='Updated '+new Date().toLocaleTimeString()+' · This alert stays visible until acknowledged or replaced.';
+ bannerAcknowledged=false;
+ $('ackAlert').classList.remove('hide');
+}
+function logAlert(title,detail,type='warn'){
+ const stamp=new Date().toLocaleTimeString();
+ const key=title+'|'+detail;
+ if(key===lastBannerKey)return;
+ lastBannerKey=key;
+ alertLogItems.unshift(`${stamp} — ${title}: ${detail}`);alertLogItems=alertLogItems.slice(0,10);
+ $('alertLog').innerHTML=alertLogItems.map(x=>`<div style="padding:6px 0;border-bottom:1px solid #29384a">${x}</div>`).join('');
+ showBanner(title,detail,type,title.includes('CONFIRMED')?'CONFIRMED':title.includes('EARLY')?'EARLY WARNING':'WATCH');
+ if(notificationsReady && 'Notification' in window && Notification.permission==='granted'){
+  try{new Notification('WolfWalk · '+title,{body:detail,tag:title.replace(/\s/g,'-')})}catch(e){}
+ }
+}
+function aggregateM15(source){
+ const groups=new Map();
+ for(const r of source){
+  const ms=new Date(r.dt).getTime();if(!Number.isFinite(ms))continue;
+  const bucket=Math.floor(ms/900000)*900000,key=String(bucket);
+  if(!groups.has(key))groups.set(key,{t:bucket,open:r.open,high:r.high,low:r.low,close:r.close,vol:r.vol,count:1});
+  else{const g=groups.get(key);g.high=Math.max(g.high,r.high);g.low=Math.min(g.low,r.low);g.close=r.close;g.vol+=r.vol;g.count++}
+ }
+ return [...groups.values()].filter(g=>g.count===3).sort((a,b)=>a.t-b.t);
+}
+function evaluateAlerts(){
+ if(!result || feedMode!=='biquote')return;
+ const sorted=rows.slice().sort((a,b)=>new Date(a.dt)-new Date(b.dt));
+ const vah=result.vah,val=result.val,tol=Number($('retestTolerance').value);
+ if(!sorted.length)return;
+
+ // Arm without losing an already-active breakout: report the current state once.
+ if(!lastProcessedM5){
+  const latest=sorted[sorted.length-1];
+  lastProcessedM5=String(new Date(latest.dt).getTime());
+  if(latest.close>vah){
+   alertState='bull';
+   logAlert('VAH ALREADY ABOVE — M5 STATUS',`Latest completed M5 close ${fmt(latest.close)} is above VAH ${fmt(vah)}. Breakout may have started before monitoring; wait for hold/retest or M15 close.`, 'bull');
+  }else if(latest.close<val){
+   alertState='bear';
+   logAlert('VAL ALREADY BELOW — M5 STATUS',`Latest completed M5 close ${fmt(latest.close)} is below VAL ${fmt(val)}. Breakdown may have started before monitoring; wait for hold/retest or M15 close.`, 'bear');
+  }else{
+   showBanner('WOLFWALK MONITOR ARMED',`Latest completed M5 close ${fmt(latest.close)} is inside value. Watching VAH ${fmt(vah)} and VAL ${fmt(val)}.`, 'neutral','MONITORING');
+  }
+ } else {
+  const fresh5=sorted.filter(r=>new Date(r.dt).getTime()>Number(lastProcessedM5));
+  for(const b of fresh5){
+   const t=new Date(b.dt).toLocaleTimeString();
+   if(b.close>vah && b.open<=vah){
+    alertState='bull';
+    logAlert('M5 EARLY VAH BREAK',`M5 candle closed ${fmt(b.close)} above VAH ${fmt(vah)} at ${t}. Early warning only; wait for acceptance/retest or M15 confirmation.`, 'bull');
+   }else if(b.close<val && b.open>=val){
+    alertState='bear';
+    logAlert('M5 EARLY VAL BREAK',`M5 candle closed ${fmt(b.close)} below VAL ${fmt(val)} at ${t}. Early warning only; wait for acceptance/retest or M15 confirmation.`, 'bear');
+   }else if(alertState==='bull' && b.low<=vah+tol && b.close>vah){
+    logAlert('M5 VAH RETEST HOLD WATCH',`M5 retested near VAH ${fmt(vah)} and closed above at ${fmt(b.close)}. Check M15 structure and MA30.`, 'bull');
+    alertState='bull-retested';
+   }else if(alertState==='bear' && b.high>=val-tol && b.close<val){
+    logAlert('M5 VAL RETEST FAIL WATCH',`M5 retested near VAL ${fmt(val)} and closed below at ${fmt(b.close)}. Check M15 structure and MA30.`, 'bear');
+    alertState='bear-retested';
+   }
+   lastProcessedM5=String(new Date(b.dt).getTime());
+  }
+ }
+
+ const bars=aggregateM15(sorted);
+ if(!bars.length)return;
+ if(!lastProcessedM15){
+  lastProcessedM15=String(bars[bars.length-1].t);
+  return;
+ }
+ const fresh15=bars.filter(b=>b.t>Number(lastProcessedM15));
+ for(const b of fresh15){
+  const prev=bars.filter(x=>x.t<b.t).at(-1);if(!prev)continue;
+  const time=new Date(b.t).toLocaleTimeString();
+  if(b.close>vah && prev.close<=vah){
+   alertState='bull';
+   logAlert('M15 CONFIRMED VAH BREAKOUT',`Completed M15 candle closed ${fmt(b.close)} above VAH ${fmt(vah)} at ${time}. Wait for retest; not an automatic entry.`, 'bull');
+  }else if(b.close<val && prev.close>=val){
+   alertState='bear';
+   logAlert('M15 CONFIRMED VAL BREAKDOWN',`Completed M15 candle closed ${fmt(b.close)} below VAL ${fmt(val)} at ${time}. Wait for retest; not an automatic entry.`, 'bear');
+  }else if(alertState==='bull' && b.close<=vah){
+   logAlert('FAILED VAH BREAKOUT',`Completed M15 candle closed back at/below VAH ${fmt(vah)}. Reassess bullish breakout.`, 'warn');alertState='neutral';
+  }else if(alertState==='bear' && b.close>=val){
+   logAlert('FAILED VAL BREAKDOWN',`Completed M15 candle closed back at/above VAL ${fmt(val)}. Reassess bearish breakdown.`, 'warn');alertState='neutral';
+  }
+  lastProcessedM15=String(b.t);
+ }
+}
+function startMonitor(){
+ if(monitorTimer)return;
+ if(feedMode!=='biquote'){alertStatus('Auto monitoring requires the live feed. CSV is analysis-only.','warn');return}
+ monitorTimer=setInterval(refreshLive,Number($('monitorInterval').value));
+ $('monitorToggle').textContent='STOP AUTO MONITOR';alertStatus('Auto monitoring active. In-app alert banner is enabled; keep this page open.','good');
+}
+function stopMonitor(){if(monitorTimer){clearInterval(monitorTimer);monitorTimer=null}$('monitorToggle').textContent='START AUTO MONITOR';alertStatus('Auto monitoring stopped.','warn')}
+
+function isoDate(v){const d=new Date(v);return Number.isNaN(d.getTime())?String(v):d.toISOString().slice(0,10)}
+async function refreshLive(){
+ const btn=$('refresh');btn.disabled=true;btn.textContent='CONNECTING…';
+ setStatus('Requesting latest XAUUSD M5 candles from the free independent feed…','warn');
+ try{
+  const res=await fetch(BIQUOTE_URL,{cache:'no-store'});
+  if(!res.ok)throw Error('Feed returned HTTP '+res.status);
+  const payload=await res.json();
+  if(!payload||!Array.isArray(payload.bars)||!payload.bars.length)throw Error('The feed returned no candle bars.');
+  const mapped=payload.bars.filter(b=>!b.isOpen).map(b=>({
+   dt:String(b.openTime),date:isoDate(b.openTime),
+   open:Number(b.open),high:Number(b.high),low:Number(b.low),close:Number(b.close),
+   vol:Number(b.tickVolume??b.volume??0)
+  })).filter(r=>[r.open,r.high,r.low,r.close,r.vol].every(Number.isFinite)&&r.high>=r.low&&r.vol>0);
+  if(!mapped.length)throw Error('No closed bars with non-zero tick volume were returned. No POC/VAH/VAL will be published.');
+  mapped.sort((a,b)=>a.dt.localeCompare(b.dt));
+  rows=mapped;feedMode='biquote';buildDays();
+  const newest=rows[rows.length-1];
+  $('feedStamp').textContent='Feed: biquote · '+new Date(newest.dt).toLocaleString()+' · UTC bars';
+  setStatus('Live refresh successful: '+rows.length+' closed M5 candles with non-zero tick volume. Source is not Elev8 Real2.','good');
+  calc();evaluateAlerts();
+ }catch(err){
+  setStatus('Live refresh failed: '+err.message+' You can still import MT5 CSV.','bad');
+  $('feedStamp').textContent='Free feed: unavailable';
+ }finally{btn.disabled=false;btn.textContent='↻ REFRESH LIVE DATA'}
+}
+function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+function parseNum(v){if(v==null)return NaN;let s=String(v).trim().replace(/\s/g,'');if(s.includes(',')&&!s.includes('.'))s=s.replace(',','.');else s=s.replace(/,/g,'');return Number(s)}
+function splitLine(line,delim){return line.split(delim).map(x=>x.trim().replace(/^"|"$/g,''))}
+function parseCSV(text){
+ const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());if(lines.length<2)throw Error('CSV has no data rows.');
+ const first=lines[0],delim=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':((first.match(/\t/g)||[]).length>(first.match(/,/g)||[]).length?'\t':',');
+ let head=splitLine(lines[0],delim).map(norm);
+ const find=(names)=>head.findIndex(h=>names.includes(h));
+ let dateI=find(['date','datetime','time','timestamp']),timeI=find(['time']);
+ let openI=find(['open']),highI=find(['high']),lowI=find(['low']),closeI=find(['close']);
+ let volI=find(['tickvolume','tickvol','volume','vol']);
+ if([openI,highI,lowI,closeI].some(i=>i<0))throw Error('Could not identify Open, High, Low and Close columns. Please export MT5 candles with a header row.');
+ if(volI<0)throw Error('Could not find Tick Volume or Volume column.');
+ let out=[];
+ for(let i=1;i<lines.length;i++){
+  let a=splitLine(lines[i],delim);if(a.length<head.length)continue;
+  let dt='';
+  if(dateI>=0)dt=a[dateI];
+  if(timeI>=0&&timeI!==dateI)dt=(dt+' '+a[timeI]).trim();
+  if(!dt)dt=String(i);
+  let date='';
+  if(head[dateI]==='timestamp' && Number.isFinite(Number(dt))){
+    const stamp=Number(dt), d=new Date(stamp < 1e11 ? stamp*1000 : stamp);
+    dt=d.toISOString(); date=dt.slice(0,10);
+  } else {
+    date=dt.match(/\d{4}[./-]\d{1,2}[./-]\d{1,2}/)?.[0]||dt.match(/\d{1,2}[./-]\d{1,2}[./-]\d{4}/)?.[0]||dt;
+  }
+  const r={dt,date,open:parseNum(a[openI]),high:parseNum(a[highI]),low:parseNum(a[lowI]),close:parseNum(a[closeI]),vol:parseNum(a[volI])};
+  if([r.open,r.high,r.low,r.close,r.vol].every(Number.isFinite)&&r.high>=r.low&&r.vol>=0)out.push(r);
+ }
+ if(!out.length)throw Error('No valid candle rows found. Check the CSV format and decimal separator.');
+ return out;
+}
+function setStatus(msg,type='warn'){$('dataStatus').className='status '+type;$('dataStatus').textContent=msg}
+function fmt(n){return Number.isFinite(n)?n.toFixed(2):'—'}
+function buildDays(){
+ const days=[...new Set(rows.map(r=>r.date))];$('day').innerHTML='';
+ days.forEach(d=>{let o=document.createElement('option');o.value=d;o.textContent=d;$('day').appendChild(o)});
+ if(days.length)$('day').value=days[days.length-1];
+}
+function calc(){
+ if(!rows.length){setStatus('Refresh live data or import market data first.');return}
+ const day=$('day').value, data=rows.filter(r=>r.date===day).sort((a,b)=>a.dt.localeCompare(b.dt));
+ if(!data.length){setStatus('No candles found for selected day.');return}
+ const step=Number($('bin').value), target=Number($('va').value)/100;
+ const min=Math.floor(Math.min(...data.map(r=>r.low))/step)*step;
+ const max=Math.ceil(Math.max(...data.map(r=>r.high))/step)*step;
+ const n=Math.max(1,Math.ceil((max-min)/step));
+ if(n>5000){setStatus('Too many price bins. Increase bin size.','bad');return}
+ const bins=Array(n).fill(0);
+ for(const r of data){
+  const range=Math.max(step,r.high-r.low);
+  const first=Math.max(0,Math.floor((r.low-min)/step));
+  const last=Math.min(n-1,Math.floor((Math.max(r.low,r.high-1e-9)-min)/step));
+  let total=0,weights=[];
+  for(let k=first;k<=last;k++){let lo=min+k*step,hi=lo+step;let overlap=Math.max(0,Math.min(hi,r.high)-Math.max(lo,r.low));let w=overlap>0?overlap:step;weights.push([k,w]);total+=w}
+  if(!weights.length){let k=Math.max(0,Math.min(n-1,Math.floor((r.close-min)/step)));bins[k]+=r.vol;continue}
+  for(const [k,w] of weights)bins[k]+=r.vol*w/total;
+ }
+ let pocI=bins.indexOf(Math.max(...bins)),total=bins.reduce((a,b)=>a+b,0);
+ let loI=pocI,hiI=pocI,acc=bins[pocI];
+ while(acc<total*target&&(loI>0||hiI<n-1)){
+  let below=loI>0?bins[loI-1]:-1,above=hiI<n-1?bins[hiI+1]:-1;
+  if(above>below){hiI++;acc+=bins[hiI]}else if(loI>0){loI--;acc+=bins[loI]}else{hiI++;acc+=bins[hiI]}
+ }
+ const poc=min+(pocI+.5)*step,vah=min+(hiI+1)*step,val=min+loI*step,last=data[data.length-1], closes=data.map(r=>r.close);
+ const sma=closes.length>=30?closes.slice(-30).reduce((a,b)=>a+b,0)/30:null;
+ const prevSma=closes.length>=31?closes.slice(-31,-1).reduce((a,b)=>a+b,0)/30:null;
+ const maUp=sma!=null&&prevSma!=null&&sma>prevSma,maDown=sma!=null&&prevSma!=null&&sma<prevSma;
+ const candleBull=last.close>last.open,candleBear=last.close<last.open;
+ const nearVal=last.low<=val+step&&last.close>val&&candleBull;
+ const nearVah=last.high>=vah-step&&last.close<vah&&candleBear;
+ result={day,step,target,poc,vah,val,last:last.close,total,covered:acc/total,rows:data,pocI,loI,hiI,bins,min,ma:sma,maUp,maDown,nearVal,nearVah};
+ render();
+}
+function render(){
+ const r=result;if(!r)return;
+ $('poc').textContent=fmt(r.poc);$('vah').textContent=fmt(r.vah);$('val').textContent=fmt(r.val);
+ $('lastPrice').textContent=fmt(r.last);
+ let loc=r.last>r.vah?'Above VAH':r.last<r.val?'Below VAL':r.last>r.poc?'Above POC, inside value':'Below POC, inside value';
+ $('location').textContent=loc;$('coverage').textContent=(r.covered*100).toFixed(1)+'%';
+ $('copyVah').textContent=fmt(r.vah);$('copyPoc').textContent=fmt(r.poc);$('copyVal').textContent=fmt(r.val);
+ $('maContext').textContent=r.ma==null?'Need at least 30 candles':`${r.last>r.ma?'Price above':'Price below'} SMA30 (${fmt(r.ma)}) · ${r.maUp?'rising':r.maDown?'falling':'flat'}`;
+ $('candleContext').textContent=r.nearVal?'Bullish close rejecting VAL':r.nearVah?'Bearish close rejecting VAH':r.rows.at(-1).close>r.rows.at(-1).open?'Last candle bullish':r.rows.at(-1).close<r.rows.at(-1).open?'Last candle bearish':'Last candle neutral';
+ const profile=$('profile');profile.innerHTML='';
+ const maxVol=Math.max(...r.bins),start=Math.max(0,r.pocI-12),end=Math.min(r.bins.length-1,r.pocI+12);
+ for(let i=end;i>=start;i--){
+  const row=document.createElement('div');row.className='barrow';
+  const price=(r.min+(i+.5)*r.step).toFixed(2);
+  const isPoc=i===r.pocI,isVa=i>=r.loI&&i<=r.hiI;
+  row.innerHTML=`<span>${price}</span><div class="track"><div class="fill ${isPoc?'poc':isVa?'va':''}" style="width:${(r.bins[i]/maxVol*100).toFixed(1)}%"></div></div><span class="right">${r.bins[i].toFixed(0)}</span>`;
+  profile.appendChild(row);
+ }
+ $('method').textContent=`${r.day}: ${r.rows.length} candles · ${r.step.toFixed(2)} price bins · ${Math.round(r.target*100)}% value area. Tick volume is distributed evenly across each candle's high–low range. ${feedMode==='biquote'?'Source: independent biquote / ScoreCM MT5-derived M5 feed (UTC; rolling 288-bar window).':'Source: user-imported CSV.'}`;
+ const now=new Date(),todayUtc=now.toISOString().slice(0,10);
+ const elapsedSlots=r.day===todayUtc?Math.max(1,Math.floor((now.getUTCHours()*60+now.getUTCMinutes())/5)):288;
+ const completeness=Math.min(100,r.rows.length/elapsedSlots*100);
+ const coverageNote=`${r.rows.length}/${elapsedSlots} expected M5 bars (${completeness.toFixed(0)}% of ${r.day===todayUtc?'UTC day elapsed so far':'full UTC day'})`;
+ $('quality').textContent=`Data quality: ${coverageNote}; total tick volume ${r.total.toFixed(0)}. M5 OHLCV-derived estimate, not exact tick-by-tick volume-at-price. ${feedMode==='biquote'?'Independent ScoreCM feed; prices and daily boundary may differ from Elev8 Real2.':''}`;
+ const sd=$('sd').checked,ma=$('ma').checked;
+ let title='WAIT FOR CONFIRMATION',desc='No clear rejection setup at VAH or VAL. Watch how price behaves around POC and the value boundaries.',cls='wait';
+ if(r.nearVal&&r.maUp&&ma&&sd){title='POTENTIAL BUY SETUP';desc='Bullish VAL rejection + rising SMA30 + manually confirmed MA30 and Supply/Demand confluence. Verify spread, structure, stop and reward before any entry.';cls='buy'}
+ else if(r.nearVah&&r.maDown&&ma&&sd){title='POTENTIAL SELL SETUP';desc='Bearish VAH rejection + falling SMA30 + manually confirmed MA30 and Supply/Demand confluence. Verify spread, structure, stop and reward before any entry.';cls='sell'}
+ else if((r.last>r.vah&&r.maUp)||(r.last<r.val&&r.maDown)){title='VALUE AREA BREAK — WAIT';desc='Price is outside value. A breakout is not an entry by itself; wait for a retest or further confirmation.';cls='wait'}
+ else if(!r.ma){title='WAIT — MORE DATA NEEDED';desc='At least 30 candles are needed for SMA30 context.';cls='none'}
+ $('decision').className='decision '+cls;$('decision').innerHTML=`<strong>${title}</strong><div class="small" style="margin-top:5px">${desc}</div>`;
+ $('reason').textContent='POC is a volume concentration reference, not a buy/sell trigger. The setup checks are deliberately conservative and require your manual confluence confirmation.';
+ setStatus(`Loaded ${r.rows.length} candles for ${r.day}. Profile calculated.`, 'good');
+}
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{rows=parseCSV(await f.text());buildDays();setStatus(`${f.name}: ${rows.length} valid candles imported. Select the trading day and calculate.`,'good');result=null;$('calc').click()}catch(err){rows=[];setStatus(err.message,'bad')}});
+$('calc').addEventListener('click',()=>{calc();evaluateAlerts()});
+$('ackAlert').addEventListener('click',()=>{bannerAcknowledged=true;$('ackAlert').classList.add('hide');$('bannerMeta').textContent='Acknowledged at '+new Date().toLocaleTimeString()+'. Monitoring continues.'});
+$('notifyEnable').addEventListener('click',async()=>{
+ if(!('Notification' in window)){alertStatus('This browser does not support web notifications.','bad');return}
+ try{const permission=await Notification.requestPermission();notificationsReady=permission==='granted';alertStatus(notificationsReady?'Browser notifications enabled.':'Browser permission not granted. In-app alerts will still work.',notificationsReady?'good':'warn')}catch(e){alertStatus('Could not request notification permission.','bad')}
+});
+$('monitorToggle').addEventListener('click',()=>monitorTimer?stopMonitor():startMonitor());
+$('monitorInterval').addEventListener('change',()=>{if(monitorTimer){stopMonitor();startMonitor()}});
+
+$('refresh').addEventListener('click',refreshLive);
+$('bin').addEventListener('change',()=>{if(rows.length)calc()});$('va').addEventListener('change',()=>{if(rows.length)calc()});$('day').addEventListener('change',()=>{if(rows.length)calc()});
+$('sd').addEventListener('change',()=>{if(result)render()});$('ma').addEventListener('change',()=>{if(result)render()});
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>{const t=$(b.dataset.copy).textContent;if(t!=='—')navigator.clipboard?.writeText(t)}));
+$('copyAll').addEventListener('click',()=>{if(!result)return;let s=`XAUUSD ${result.day}\nVAH: ${fmt(result.vah)}\nPOC: ${fmt(result.poc)}\nVAL: ${fmt(result.val)}\nMethod: OHLCV candle-volume approximation`;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(s)});
+$('reset').addEventListener('click',()=>{rows=[];result=null;feedMode='csv';$('feedStamp').textContent='Free feed: not connected';$('file').value='';$('day').innerHTML='<option>Waiting for data</option>';['poc','vah','val','lastPrice','location','coverage','copyPoc','copyVah','copyVal'].forEach(id=>$(id).textContent='—');$('profile').innerHTML='<div class="small">The volume profile will appear after data is imported and calculated.</div>';$('decision').className='decision none';$('decision').innerHTML='<strong>WAIT FOR DATA</strong>';setStatus('Data cleared. Import an MT5 export to begin.')});
+</script>
+</body>
+</html>
